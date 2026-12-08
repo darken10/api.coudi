@@ -67,9 +67,11 @@ final class EmployeeInvitationController extends ApiController
 
         return $this->created(
             ['invitation' => new EmployeeInvitationResource($invitation), 'simulated' => $result['simulated']],
-            $invitation->send_status === EmployeeInvitation::SEND_SENT
-                ? 'Code d’activation envoyé.'
-                : 'L’invitation est créée mais le code n’a pas pu être envoyé.',
+            match (true) {
+                $invitation->shareableCode() !== null => sprintf('Le code n’a pas %s envoyé. À transmettre à l’employé : %s.', $invitation->send_status === EmployeeInvitation::SEND_FAILED ? 'pu être' : 'été', $invitation->shareableCode()),
+                $invitation->send_status === EmployeeInvitation::SEND_SENT => 'Code d’activation envoyé.',
+                default => 'L’invitation est créée mais le code n’a pas pu être envoyé.',
+            },
         );
     }
 

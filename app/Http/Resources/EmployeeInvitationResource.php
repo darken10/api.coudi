@@ -11,7 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Invitation vue par le patron. Le code n'y figure jamais.
+ * Invitation vue par le patron. Le code n'y figure que s'il n'a pas été
+ * réellement envoyé et reste utilisable (`shareable_code`) : le patron le
+ * remet alors lui-même à l'employé.
  *
  * `status` est l'état métier ; `send_status` distingue ce que le fournisseur
  * a répondu (accepté ≠ livré : `delivered_at` reste vide tant que le
@@ -49,6 +51,7 @@ final class EmployeeInvitationResource extends JsonResource
             'revoked_at' => $this->revoked_at?->toIso8601String(),
             'last_activity_at' => $this->updated_at?->toIso8601String(),
             // Le patron peut-il renvoyer un code ? (Les limites de débit restent vérifiées à l'envoi.)
+            'shareable_code' => $this->shareableCode(),
             'can_resend' => ! in_array($status, [EmployeeInvitation::STATUS_ACTIVATED], true),
         ];
     }

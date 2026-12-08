@@ -95,16 +95,18 @@ final class EmployeeInvitationController extends ApiController
             : $this->invitations->resend($this->company($request), $model, $actor, $phone, $channel, $request->ip());
 
         $invitation = $result['invitation'];
-        $sent = $invitation->send_status === EmployeeInvitation::SEND_SENT;
+        $code = $invitation->shareableCode();
 
         return $this->created(
             [
                 'invitation' => new EmployeeInvitationResource($invitation),
                 'simulated' => $result['simulated'],
             ],
-            $sent
-                ? sprintf('Code envoyé par %s.', $invitation->channel === 'whatsapp' ? 'WhatsApp' : 'SMS')
-                : 'L’invitation est créée mais le code n’a pas pu être envoyé. Vous pouvez réessayer.',
+            match (true) {
+                $code !== null => sprintf('Le code n’a pas %s envoyé. Donnez-le vous-même à l’employé : %s.', $invitation->send_status === EmployeeInvitation::SEND_FAILED ? 'pu être' : 'été', $code),
+                $invitation->send_status === EmployeeInvitation::SEND_SENT => sprintf('Code envoyé par %s.', $invitation->channel === 'whatsapp' ? 'WhatsApp' : 'SMS'),
+                default => 'L’invitation est créée mais le code n’a pas pu être envoyé. Vous pouvez réessayer.',
+            },
         );
     }
 

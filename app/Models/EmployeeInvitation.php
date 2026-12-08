@@ -13,9 +13,10 @@ use Illuminate\Support\Carbon;
 /**
  * Invitation à activer un compte employé par téléphone.
  *
- * Le code à 6 chiffres n'existe en clair que le temps de l'envoi : la base ne
- * garde que son HMAC, lié à l'identifiant de l'invitation (un code ne peut
- * donc servir à aucune autre invitation, ni à un autre atelier).
+ * Le code à 6 chiffres est vérifié par son HMAC, lié à l'identifiant de
+ * l'invitation (un code ne peut donc servir à aucune autre invitation, ni à un
+ * autre atelier). Tant qu'il n'a pas été réellement envoyé (échec ou mode
+ * simulé), une copie chiffrée permet au patron de le donner lui-même.
  *
  * Le statut n'est pas une colonne : il se déduit des horodatages, chacun posé
  * par un événement réel (réponse du fournisseur, saisie du code…).
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string $send_status
  * @property string|null $send_error
  * @property string|null $code_hash
+ * @property string|null $code_ciphertext
  * @property int $attempts
  * @property int $max_attempts
  * @property Carbon $expires_at
@@ -82,6 +84,7 @@ final class EmployeeInvitation extends Model
         'sent_at',
         'delivered_at',
         'code_hash',
+        'code_ciphertext',
         'attempts',
         'max_attempts',
         'expires_at',
@@ -94,6 +97,9 @@ final class EmployeeInvitation extends Model
         'revoked_at',
         'created_by',
     ];
+
+    /** @var list<string> */
+    protected $hidden = ['code_hash', 'code_ciphertext', 'ticket_hash'];
 
     /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
@@ -144,9 +150,22 @@ final class EmployeeInvitation extends Model
             && $this->revoked_at === null
             && $this->code_verified_at === null
             && $this->code_hash !== null
-            && $this->send_status === self::SEND_SENT
+            && ($this->send_status === self::SEND_SENT || $this->code_ciphertext !== null)
             && $this->attempts < $this->max_attempts
             && $this->expires_at->isFuture();
+    }
+
+    /**
+     * Code à remettre en main propre : seulement s'il n'a pas été réellement
+     * envoyé et qu'il peut encore servir.
+     */
+    public function shareableCode(): ?string
+    {
+        if ($this->code_ciphertext === null || ! $this->acceptsCode()) {
+            return null;
+        }
+
+        return $this->code_ciphertext;
     }
 
     public function isOpen(): bool
@@ -158,6 +177,7 @@ final class EmployeeInvitation extends Model
     protected function casts(): array
     {
         return [
+            'code_ciphertext' => 'encrypted',
             'attempts' => 'integer',
             'max_attempts' => 'integer',
             'expires_at' => 'datetime',

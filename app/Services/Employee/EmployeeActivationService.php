@@ -44,7 +44,7 @@ final class EmployeeActivationService
         $phone = PhoneNumber::normalize($phone);
         $code = $code === null ? '' : (string) preg_replace('/\D/', '', $code);
 
-        if ($phone === null || strlen($code) !== 6) {
+        if ($phone === null || mb_strlen($code) !== 6) {
             throw ValidationException::withMessages(['code' => self::GENERIC_FAILURE]);
         }
 
@@ -106,6 +106,7 @@ final class EmployeeActivationService
             ->whereNull('revoked_at')
             ->update([
                 'code_hash' => null,
+                'code_ciphertext' => null,
                 'code_verified_at' => now(),
                 'ticket_hash' => hash('sha256', $ticket),
                 'ticket_expires_at' => $ticketExpiresAt,

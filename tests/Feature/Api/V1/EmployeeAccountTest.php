@@ -188,6 +188,36 @@ describe('Création et envoi de l’invitation', function (): void {
             ->assertJsonPath('data.invitation.send_error', 'provider_unreachable');
     });
 
+    it('montre au patron le code non envoyé, utilisable pour activer le compte', function (): void {
+        config(['otp.providers.sms' => ['driver' => 'http', 'url' => 'https://sms.test/send', 'token' => 'secret']]);
+        Http::fake(['sms.test/*' => Http::response(['error' => 'quota'], 500)]);
+        ['company' => $company, 'employee' => $employee] = employeeWorkshopFixture();
+
+        $response = inviteEmployee($company, $employee)->assertCreated();
+        $code = $response->json('data.invitation.shareable_code');
+
+        expect($code)->toMatch('/^\d{6}$/')
+            ->and($response->json('message'))->toContain($code);
+        expect(Illuminate\Support\Facades\DB::table('employee_invitations')->value('code_ciphertext'))->not->toBeNull()->not->toContain($code);
+
+        $this->getJson('/api/v1/employees/'.$employee->getKey().'/invitations', ['X-Company-Id' => $company->getKey()])
+            ->assertOk()->assertJsonPath('data.items.0.shareable_code', $code);
+
+        verifyCode($code)->assertOk();
+
+        $this->getJson('/api/v1/employees/'.$employee->getKey().'/invitations', ['X-Company-Id' => $company->getKey()])
+            ->assertOk()->assertJsonPath('data.items.0.shareable_code', null);
+    });
+
+    it('ne montre plus le code une fois réellement envoyé', function (): void {
+        config(['otp.providers.sms' => ['driver' => 'http', 'url' => 'https://sms.test/send', 'token' => 'secret']]);
+        Http::fake(['sms.test/*' => Http::response(['id' => 'msg-1'], 200)]);
+        ['company' => $company, 'employee' => $employee] = employeeWorkshopFixture();
+
+        inviteEmployee($company, $employee)->assertCreated()->assertJsonPath('data.invitation.shareable_code', null);
+        expect(EmployeeInvitation::query()->value('code_ciphertext'))->toBeNull();
+    });
+
     it('envoie le message attendu à la passerelle HTTP et garde l’identifiant du fournisseur', function (): void {
         config(['otp.providers.sms' => ['driver' => 'http', 'url' => 'https://sms.test/send', 'token' => 'secret', 'from' => 'COUDI']]);
         Http::fake(['sms.test/*' => Http::response(['id' => 'msg-42'], 200)]);

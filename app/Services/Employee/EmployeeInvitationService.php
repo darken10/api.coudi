@@ -68,7 +68,7 @@ final class EmployeeInvitationService
                 ->get();
 
             foreach ($previous as $old) {
-                $old->forceFill(['revoked_at' => now(), 'ticket_hash' => null])->save();
+                $old->forceFill(['revoked_at' => now(), 'ticket_hash' => null, 'code_ciphertext' => null])->save();
                 $this->events->record($old, 'revoked', $actor->id, $ip, ['reason' => 'superseded']);
             }
 
@@ -84,6 +84,8 @@ final class EmployeeInvitationService
                 'channel' => $channel,
                 'send_status' => EmployeeInvitation::SEND_PENDING,
                 'code_hash' => InvitationCode::hash($id, $code),
+                // Gardé chiffré jusqu'à un envoi réel : sinon le patron le remet lui-même.
+                'code_ciphertext' => $code,
                 'max_attempts' => config()->integer('koudi.invitation.max_attempts', 5),
                 'expires_at' => now()->addHours(config()->integer('koudi.invitation.code_ttl_hours', 24)),
                 'created_by' => $actor->id,
@@ -133,7 +135,7 @@ final class EmployeeInvitationService
             ]);
         }
 
-        $invitation->forceFill(['revoked_at' => now(), 'ticket_hash' => null])->save();
+        $invitation->forceFill(['revoked_at' => now(), 'ticket_hash' => null, 'code_ciphertext' => null])->save();
         $this->events->record($invitation, 'revoked', $actor->id, $ip, ['reason' => 'manual']);
     }
 
@@ -212,6 +214,8 @@ final class EmployeeInvitationService
             'send_error' => null,
             'provider_message_id' => $sent->providerMessageId,
             'sent_at' => now(),
+            // Envoi réel : le code n'a plus à être lisible. Simulé : le patron le donnera.
+            'code_ciphertext' => $sent->simulated ? $invitation->code_ciphertext : null,
         ])->save();
         $this->events->record($invitation, 'sent', $actor->id, $ip, ['simulated' => $sent->simulated]);
 
@@ -244,7 +248,7 @@ final class EmployeeInvitationService
 
         if ($normalized === null) {
             throw ValidationException::withMessages([
-                'phone' => $phone === null || trim($phone) === ''
+                'phone' => $phone === null || mb_trim($phone) === ''
                     ? 'Le numéro de téléphone de l’employé est obligatoire pour l’inviter.'
                     : 'Ce numéro de téléphone n’est pas valide. Exemple : 70 12 34 56 ou +226 70 12 34 56.',
             ]);
