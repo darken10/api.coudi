@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Api\V1\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\AuditController;
+use App\Http\Controllers\Api\V1\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\BillingController;
 use App\Http\Controllers\Api\V1\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Api\V1\Admin\DiagnosticController as AdminDiagnosticController;
 use App\Http\Controllers\Api\V1\Admin\EmployeeInvitationController as AdminEmployeeInvitationController;
 use App\Http\Controllers\Api\V1\Admin\OrderAssignmentController as AdminOrderAssignmentController;
-use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\OverviewController;
 use App\Http\Controllers\Api\V1\Admin\TwoFactorController;
 use App\Http\Controllers\Api\V1\Admin\UsersController;
@@ -23,9 +23,9 @@ use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\Workshop\ClientController;
 use App\Http\Controllers\Api\V1\Workshop\EmployeeController;
 use App\Http\Controllers\Api\V1\Workshop\EmployeeInvitationController;
-use App\Http\Controllers\Api\V1\Workshop\OrderAssignmentController;
 use App\Http\Controllers\Api\V1\Workshop\GarmentTypeController;
 use App\Http\Controllers\Api\V1\Workshop\MeasurementFieldController;
+use App\Http\Controllers\Api\V1\Workshop\OrderAssignmentController;
 use Illuminate\Support\Facades\Route;
 
 /*
