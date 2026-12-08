@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\AuditController;
 use App\Http\Controllers\Api\V1\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\BillingController;
+use App\Http\Controllers\Api\V1\Admin\ClientDossierController;
 use App\Http\Controllers\Api\V1\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Api\V1\Admin\DiagnosticController as AdminDiagnosticController;
 use App\Http\Controllers\Api\V1\Admin\EmployeeInvitationController as AdminEmployeeInvitationController;
@@ -235,6 +236,8 @@ Route::prefix('admin')->group(function (): void {
             // d'un atelier depuis le web. Les écritures restent synchronisables.
             Route::get('{company}/workspace', [WorkshopResourceController::class, 'overview'])
                 ->name('api.v1.admin.companies.workspace');
+            Route::get('{company}/clients/{client}/dossier', ClientDossierController::class)
+                ->name('api.v1.admin.companies.clients.dossier');
 
             // Comptes employés : invitation, suivi, révocation.
             Route::prefix('{company}/employees/{employee}/invitations')->group(function (): void {
