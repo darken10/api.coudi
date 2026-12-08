@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Admin\CompanyController as AdminCompanyControlle
 use App\Http\Controllers\Api\V1\Admin\DiagnosticController as AdminDiagnosticController;
 use App\Http\Controllers\Api\V1\Admin\EmployeeInvitationController as AdminEmployeeInvitationController;
 use App\Http\Controllers\Api\V1\Admin\OrderAssignmentController as AdminOrderAssignmentController;
+use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\OverviewController;
 use App\Http\Controllers\Api\V1\Admin\TwoFactorController;
 use App\Http\Controllers\Api\V1\Admin\UsersController;
@@ -181,6 +182,7 @@ Route::prefix('admin')->group(function (): void {
 
     Route::middleware(['auth:sanctum', 'super_admin', 'throttle:authenticated'])->group(function (): void {
         Route::get('overview', OverviewController::class)->name('api.v1.admin.overview');
+        Route::get('analytics', AnalyticsController::class)->name('api.v1.admin.analytics');
         Route::get('me', [AdminAuthController::class, 'me'])->name('api.v1.admin.me');
         Route::post('logout', [AdminAuthController::class, 'logout'])->name('api.v1.admin.logout');
         Route::get('sessions', [AdminAuthController::class, 'sessions'])->name('api.v1.admin.sessions');
